@@ -1,3 +1,4 @@
+import { LiveClock } from "./live-clock";
 import { Logo } from "./logo";
 import { SoundToggle } from "./sound-toggle";
 import { ThemeToggle } from "./theme-toggle";
@@ -15,7 +16,7 @@ const links = [
 export function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-[72px] w-[calc(100%-3rem)] max-w-[1080px] items-center justify-between border-x border-line px-6 sm:px-8">
+      <div className="mx-auto flex h-[72px] w-[calc(100%-3rem)] max-w-[1080px] items-center justify-between border-x border-line px-4 sm:px-8">
         <div className="flex items-center gap-10">
           <a href="#about" className="rounded-sm">
             <Logo />
@@ -36,9 +37,10 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <SoundToggle />
           <ThemeToggle />
+          <LiveClock />
         </div>
       </div>
     </header>

@@ -27,6 +27,7 @@
   --dot: #5b5e66;
   --link: #7aa7ff;
   --surface: #121316;
+  color-scheme: dark; /* dark scrollbars and form controls */
 }
 
 @theme inline {

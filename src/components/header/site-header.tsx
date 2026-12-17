@@ -1,4 +1,6 @@
 import { Logo } from "./logo";
+import { SoundToggle } from "./sound-toggle";
+import { ThemeToggle } from "./theme-toggle";
 
 const links = [
   { href: "#about", label: "About" },
@@ -32,6 +34,11 @@ export function SiteHeader() {
               ))}
             </ul>
           </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <SoundToggle />
+          <ThemeToggle />
         </div>
       </div>
     </header>

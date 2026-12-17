@@ -31,6 +31,9 @@ export const metadata: Metadata = {
     "Pratham Prabhu builds AI agents, security tooling and full-stack products.",
 };
 
+// Runs before first paint: apply the saved theme, or the system setting if none.
+const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // Browser extensions (password managers, antivirus) add attributes to the
@@ -40,7 +43,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geist.variable} ${inter.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="min-h-full" suppressHydrationWarning>{children}</body>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="min-h-full" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

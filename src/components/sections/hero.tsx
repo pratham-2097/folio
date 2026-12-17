@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { Container, Section } from "@/components/layout/section";
 import { RotatingText } from "@/components/ui/rotating-text";
 
@@ -7,6 +8,15 @@ const focus = [
   "Next.js",
   "security tools",
   "TypeScript",
+];
+
+const links = [
+  { label: "Email", href: "mailto:prabhupv@mail.uc.edu" },
+  { label: "GitHub", href: "https://github.com/pratham-2097" },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/in/pratham-prabhu-a6062a257",
+  },
 ];
 
 // Key phrases stand out in full color against the softer paragraph text.
@@ -43,6 +53,46 @@ export function Hero() {
             documented, with a focus on making them reliable, not just
             impressive.
           </p>
+        </div>
+
+        <div className="mt-11 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
+          <a
+            href="#contact"
+            className="group inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-[15px] font-medium text-background transition-opacity hover:opacity-90"
+          >
+            Let&apos;s connect
+            <ArrowRight
+              size={16}
+              className="transition-transform group-hover:translate-x-0.5"
+            />
+          </a>
+
+          <ul className="flex items-center gap-6 text-[15px]">
+            {links.map((link) => (
+              <li key={link.label}>
+                <a
+                  href={link.href}
+                  target={link.href.startsWith("http") ? "_blank" : undefined}
+                  rel="noreferrer"
+                  className="text-foreground/75 transition-colors hover:text-foreground"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a
+                href="#projects"
+                className="group inline-flex items-center gap-1 text-foreground/75 transition-colors hover:text-foreground"
+              >
+                Projects
+                <ArrowDown
+                  size={14}
+                  className="transition-transform group-hover:translate-y-0.5"
+                />
+              </a>
+            </li>
+          </ul>
         </div>
       </Container>
     </Section>

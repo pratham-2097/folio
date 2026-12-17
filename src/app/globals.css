@@ -53,7 +53,7 @@
   --text-display--line-height: 1.04;
   --text-display--letter-spacing: -0.035em;
 
-  --text-heading: 1.875rem;
+  --text-heading: clamp(1.625rem, 1.35rem + 1vw, 1.875rem);
   --text-heading--line-height: 1.2;
   --text-heading--letter-spacing: -0.02em;
 

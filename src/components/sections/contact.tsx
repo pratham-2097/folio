@@ -5,7 +5,7 @@ import { CopyEmail } from "@/components/sections/copy-email";
 const EMAIL = "prabhupv@mail.uc.edu";
 
 const pill =
-  "inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-medium transition-opacity hover:opacity-90";
+  "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-opacity hover:opacity-85";
 
 export function Contact() {
   return (
@@ -14,48 +14,61 @@ export function Contact() {
       className="min-h-[calc(62svh+24px)] pt-16 pb-[28svh] sm:min-h-[calc(62svh+80px)] sm:pt-[120px]"
     >
       <Container className="relative z-10 text-center">
-        <h2 data-clear className="font-display text-display font-medium">
-          Get in touch
-        </h2>
-        <p
-          data-clear
-          className="mx-auto mt-6 max-w-[34rem] text-[1.0625rem] leading-relaxed text-foreground/80"
-        >
-          Working on something interesting, or hiring for a role I might fit?
-          Send me a note and tell me a bit about it.
-        </p>
-
-        <div data-clear className="mt-7 flex justify-center">
-          <CopyEmail email={EMAIL} />
-        </div>
-
+        {/* Fades and sharpens in as the lake rises; the backdrop sets --reveal */}
         <div
-          data-clear
-          className="mt-8 flex flex-wrap items-center justify-center gap-3"
+          className="mx-auto flex max-w-xl flex-col items-center"
+          style={{
+            opacity: "var(--reveal, 1)",
+            transform: "translate3d(0, calc((1 - var(--reveal, 1)) * 18px), 0)",
+            filter: "blur(calc((1 - var(--reveal, 1)) * 6px))",
+          }}
         >
-          <a
-            href={`mailto:${EMAIL}`}
-            className={`${pill} bg-foreground text-background`}
+          <h2
+            data-clear
+            className="font-display text-3xl leading-tight font-medium tracking-[-0.02em] sm:text-[2.75rem]"
           >
-            Let&apos;s connect
-            <Send size={16} />
-          </a>
-          <a
-            href="https://www.linkedin.com/in/pratham-prabhu-a6062a257"
-            target="_blank"
-            rel="noreferrer"
-            className={`${pill} bg-background text-foreground shadow-[0_0_0_1px_var(--line)]`}
+            Get in touch
+          </h2>
+          <p
+            data-clear
+            className="mt-3.5 max-w-md text-[14px] leading-relaxed text-foreground/80 sm:text-[15px]"
           >
-            LinkedIn
-          </a>
-          <a
-            href="https://github.com/pratham-2097"
-            target="_blank"
-            rel="noreferrer"
-            className={`${pill} bg-background text-foreground shadow-[0_0_0_1px_var(--line)]`}
+            Working on something interesting, or hiring for a role I might fit?
+            Send me a note and tell me a bit about it.
+          </p>
+
+          <div data-clear className="mt-4 flex justify-center">
+            <CopyEmail email={EMAIL} className="gap-2 text-sm" />
+          </div>
+
+          <div
+            data-clear
+            className="mt-6 flex flex-wrap items-center justify-center gap-2.5"
           >
-            GitHub
-          </a>
+            <a
+              href={`mailto:${EMAIL}`}
+              className={`${pill} bg-foreground text-background`}
+            >
+              Let&apos;s connect
+              <Send size={14} className="opacity-80" />
+            </a>
+            <a
+              href="https://www.linkedin.com/in/pratham-prabhu-a6062a257"
+              target="_blank"
+              rel="noreferrer"
+              className={`${pill} bg-background/80 text-foreground dark:bg-white/12 shadow-[0_4px_16px_rgba(15,23,42,0.10)] backdrop-blur-md`}
+            >
+              LinkedIn
+            </a>
+            <a
+              href="https://github.com/pratham-2097"
+              target="_blank"
+              rel="noreferrer"
+              className={`${pill} bg-background/80 text-foreground dark:bg-white/12 shadow-[0_4px_16px_rgba(15,23,42,0.10)] backdrop-blur-md`}
+            >
+              GitHub
+            </a>
+          </div>
         </div>
       </Container>
     </Section>

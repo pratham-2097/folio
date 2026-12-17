@@ -1,4 +1,4 @@
-import { bayer, clamp, hash, noise, smoothstep } from "./noise";
+import { bayer, clamp, fbm, hash, noise, smoothstep } from "./noise";
 import type { Palette } from "./palette";
 import { BIRD, BOAT, BOAT_SMALL, DOLPHIN } from "./sprites";
 
@@ -8,32 +8,56 @@ export const CELL = 4;
 /** A block of text in art cells: centre and half size. */
 export type Block = { x: number; y: number; hw: number; hh: number };
 
+// Where things sit on the lake: depth is 0 at the far shore and 1 at the bottom of the screen
 const BOATS = [
-  { depth: 0.12, x: 0.46, speed: 0.6, small: true },
-  { depth: 0.3, x: 0.58, speed: -0.45, small: true },
-  { depth: 0.5, x: 0.4, speed: 0.4, small: false },
-  { depth: 0.78, x: 0.72, speed: -0.55, small: false },
+  { depth: 0.07, x: 0.4, speed: 0.12 },
+  { depth: 0.18, x: 0.52, speed: -0.18 },
+  { depth: 0.42, x: 0.66, speed: 0.22 },
+  { depth: 0.6, x: 0.54, speed: -0.26 },
 ];
 
 const DOLPHINS = [
-  { depth: 0.42, x: 0.3, every: 7, offset: 0 },
-  { depth: 0.62, x: 0.52, every: 9, offset: 3.5 },
-  { depth: 0.36, x: 0.62, every: 11, offset: 6 },
+  { depth: 0.3, x: 0.47, every: 8, offset: 0 },
+  { depth: 0.55, x: 0.3, every: 10, offset: 4.5 },
+  { depth: 0.38, x: 0.68, every: 12, offset: 8 },
 ];
 
 const BIRDS = [
-  { y: 0.2, x: 0.08, speed: 3.2 },
-  { y: 0.55, x: 0.55, speed: 2.4 },
-  { y: 0.8, x: 0.82, speed: 2.8 },
+  { y: 0.25, x: 0.1, speed: 3.4 },
+  { y: 0.55, x: 0.45, speed: 2.6 },
+  { y: 0.85, x: 0.78, speed: 3 },
+];
+
+// Craggy peaks: centre, height, left and right reach (shares of the width), in front or not
+const PEAKS: [number, number, number, number, boolean][] = [
+  [0.088, 0.275, 0.15, 0.17, false],
+  [0.913, 0.25, 0.165, 0.145, false],
+  [0.215, 0.2, 0.13, 0.155, true],
+  [0.79, 0.175, 0.145, 0.135, true],
+];
+
+// Shore pines: centre, half width (share of the width), height (share of the land unit)
+const PINES: [number, number, number][] = [
+  [0.252, 0.022, 0.085],
+  [0.768, 0.023, 0.092],
+  [0.18, 0.029, 0.127],
+  [0.108, 0.035, 0.165],
+  [0.855, 0.036, 0.178],
+  [0.952, 0.042, 0.215],
+  [0.037, 0.044, 0.245],
 ];
 
 function mix(a: number, b: number, t: number): number {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
   const s = 1 - t;
   const r = (a & 0xff) * s + (b & 0xff) * t;
   const g = ((a >> 8) & 0xff) * s + ((b >> 8) & 0xff) * t;
   const bl = ((a >> 16) & 0xff) * s + ((b >> 16) & 0xff) * t;
   return (0xff << 24) | (bl << 16) | (g << 8) | r;
 }
+
+type Ink = number | ((under: number) => number);
 
 /**
  * The whole backdrop: one screen-sized picture. The sky stays put while the
@@ -45,11 +69,16 @@ export class Scene {
   blocks: Block[] = [];
   out: Uint32Array = new Uint32Array(0);
 
-  // Everything that never moves (mountains, trees, banks), drawn once in a strip
-  // that sits right above the waterline. 0 means sky shows through.
-  private land = new Uint32Array(0);
+  // The land never moves, so it is drawn once into two strips that sit right
+  // above the waterline: far hills and peaks (which the mist drifts over) and
+  // the near shore. 0 means nothing there.
+  private back = new Uint32Array(0);
+  private front = new Uint32Array(0);
   private landRows = 0;
-  private mountain = 0;
+  private unit = 0; // land height unit, in rows
+  private peakTop = new Float32Array(0); // per column, for the mirror image
+  private shoreTop = new Float32Array(0); // per column, how far the shore reflects
+  private shoreInk = new Uint32Array(0);
   private heights = new Float32Array(0);
   private gaps = new Float32Array(0);
   private bcols = 0;
@@ -65,10 +94,13 @@ export class Scene {
     this.brows = Math.ceil(rows / 4);
     this.heights = new Float32Array(this.bcols * this.brows);
     this.gaps = new Float32Array(this.bcols * this.brows);
-    const landScale = clamp((cols / rows) * 0.66, 0.72, 1.06);
-    this.mountain = rows * 0.28 * landScale;
-    this.landRows = Math.ceil(this.mountain * 1.1) + 4;
-    this.land = new Uint32Array(cols * this.landRows);
+    this.unit = rows * clamp((cols / rows) * 0.66, 0.72, 1.06);
+    this.landRows = Math.ceil(this.unit * 0.34) + 4;
+    this.back = new Uint32Array(cols * this.landRows);
+    this.front = new Uint32Array(cols * this.landRows);
+    this.peakTop = new Float32Array(cols);
+    this.shoreTop = new Float32Array(cols);
+    this.shoreInk = new Uint32Array(cols);
     this.buildLand();
   }
 
@@ -84,33 +116,28 @@ export class Scene {
    */
   render(t: number, horizon: number, lake: number) {
     if (!this.cols) return;
-    const { cols, rows, out, land, landRows, pal } = this;
-    // Keep the land below the words while they scroll into place
-    let lowest = -Infinity;
-    for (const b of this.blocks) lowest = Math.max(lowest, b.y + b.hh);
-    const hz = Math.round(
-      lake > 0 ? Math.max(horizon, lowest + this.mountain * 0.3) : horizon,
-    );
-    const landTop = hz - landRows;
-    this.skyHeights(t, cols < 160, lake > 0.2);
-    const sky = Math.min(rows, Math.max(0, hz));
-    const sunX = cols * 0.8;
-    const sunY = hz - this.mountain * 0.75;
-    const sunR = rows * 0.15;
+    const { cols: W, rows: H, out, back, front, landRows: L, pal } = this;
+    // The land and lake fade in over the first part of the footer's arrival
+    const shown = smoothstep(0.02, 0.24, lake);
+    const hz = Math.round(horizon);
+    this.skyHeights(t, W < 160, lake > 0);
+    const sky = Math.min(H, Math.max(0, hz));
+    const sunX = W * pal.light.x;
+    const sunY = hz - H * 0.145;
+    const sunR = H * pal.light.size;
+    const mistTop = H * 0.11;
 
     for (let y = 0; y < sky; y++) {
-      const ly = y - landTop;
-      for (let x = 0; x < cols; x++) {
-        const i = y * cols + x;
-        if (ly >= 0 && land[ly * cols + x]) {
-          out[i] = land[ly * cols + x];
-          continue;
-        }
+      const up = hz - 1 - y; // rows above the waterline
+      const ly = L - 1 - up;
+      const land = shown > 0 && ly >= 0;
+      const misty = shown > 0 && up < mistTop;
+      for (let x = 0; x < W; x++) {
         const b = bayer(x, y);
         const h = this.heights[(y >> 2) * this.bcols + (x >> 2)];
-        // Middle and outer tones, then the text tone on top
+        // Middle and outer tones, the sun, then the text tone on top
         let col = b < this.part(h, 0.62) ? pal.sky[2] : pal.sky[1];
-        if (lake > 0) col = this.glow(col, x, y, b, sunX, sunY, sunR, lake);
+        if (shown > 0) col = this.glow(col, x, y, b, sunX, sunY, sunR, shown);
         const textPart = 1 - this.part(h, 0.3);
         if (b < textPart) {
           col = pal.sky[0];
@@ -118,21 +145,31 @@ export class Scene {
             pal.night &&
             textPart > 0.99 &&
             this.gaps[(y >> 2) * this.bcols + (x >> 2)] > 9 &&
-            hash(x + (x >> 6) * 23, y) > 0.9975
+            hash(x + (x >> 6) * 23, y) > 0.9984
           )
             col = pal.star;
         }
-        out[i] = col;
+        if (!land && !misty) {
+          out[y * W + x] = col;
+          continue;
+        }
+        const i = land ? ly * W + x : -1;
+        const near = i >= 0 ? front[i] : 0;
+        let art = near || (i >= 0 && back[i]) || col;
+        if (!near && misty) art = this.mist(art, x, up, b, t);
+        out[y * W + x] = shown < 1 ? mix(col, art, shown) : art;
       }
     }
 
-    if (hz < rows) {
-      this.drawWater(t, hz);
-      this.drawBoats(t, hz);
-      this.drawDolphins(t, hz);
+    if (hz < H && shown > 0) {
+      this.drawWater(t, hz, shown, sunX);
+      if (shown > 0.6) {
+        this.drawBoats(t, hz);
+        this.drawDolphins(t, hz);
+      }
     }
-    // Birds only fly over the lake, never in the intro
-    if (lake > 0.3 && !pal.night) this.drawBirds(t, hz);
+    // Birds only fly over the lake by day, never in the intro
+    if (shown > 0.6 && !pal.night) this.drawBirds(t, hz);
   }
 
   /** Dithered share (0..1, in quarters) of a height above a step. */
@@ -140,7 +177,7 @@ export class Scene {
     return clamp(Math.floor(((h - from) / 0.13) * 4) / 4);
   }
 
-  /** The sun by day or the moon at night: a soft dithered glow low on the right. */
+  /** The sun by day or the moon at night: a dithered disc low over the lake. */
   private glow(
     col: number,
     x: number,
@@ -149,16 +186,27 @@ export class Scene {
     cx: number,
     cy: number,
     r: number,
-    lake: number,
+    shown: number,
   ) {
-    const { pal } = this;
-    const d = Math.hypot(x - cx, (y - cy) * 1.1) / (pal.night ? r * 0.5 : r);
-    const f = Math.pow(clamp(1 - d), 1.6) * smoothstep(0.1, 0.5, lake);
-    const q = Math.floor(f * 8 + b) / 8;
+    const [rim, mid, core] = this.pal.light.glow;
+    const d = Math.hypot(x - cx, y - cy) / r;
+    if (d >= 1) return col;
+    const f = Math.pow(1 - d, 1.55) * shown;
+    const q = Math.min(1, Math.floor(f * 8 + b) / 8);
     if (q <= 0) return col;
-    return q < 0.5
-      ? mix(col, pal.glow[0], q * 2)
-      : mix(pal.glow[0], pal.glow[1], (q - 0.5) * 2);
+    if (q < 0.35) return mix(col, mix(col, rim, 0.6), q / 0.35);
+    if (q < 0.72) return mix(mix(col, rim, 0.6), mid, (q - 0.35) / 0.37);
+    return mix(mid, core, (q - 0.72) / 0.28);
+  }
+
+  /** Low mist that drifts sideways along the foot of the mountains. */
+  private mist(col: number, x: number, up: number, b: number, t: number) {
+    const u = up / this.rows;
+    const band = smoothstep(0, 0.02, u) * (1 - smoothstep(0.035, 0.11, u));
+    if (band <= 0) return col;
+    const n = fbm(x * 0.011 - t * 0.035, up * 0.075 + 3);
+    const amount = Math.floor(smoothstep(0.36, 0.66, n) * band * 5 + b) / 5;
+    return amount > 0 ? mix(col, this.pal.mist, amount * 0.46) : col;
   }
 
   /** Soft distance, in cells, from a point to the nearest block of text. */
@@ -206,277 +254,427 @@ export class Scene {
     }
   }
 
-  private bankHeight(x: number): number {
+  /** Height of the grassy shore, in rows, at a share of the width. */
+  private bank(f: number): number {
+    const left =
+      smoothstep(0.36, 0, f) * (0.07 + (noise(f * 9, 1.5) - 0.5) * 0.022);
+    const right =
+      smoothstep(0.64, 1, f) * (0.074 + (noise(f * 9, 4.5) - 0.5) * 0.022);
+    return (left + right) * this.unit;
+  }
+
+  /** Height of the dark wood behind the shore pines, in rows. */
+  private grove(x: number): number {
     const f = x / this.cols;
-    const left = smoothstep(0.36, 0, f) * (0.24 + Math.sin(f * 16) * 0.03);
-    const right = smoothstep(0.64, 1, f) * (0.26 + Math.cos(f * 15) * 0.03);
-    return (left + right) * this.mountain;
+    const base =
+      (smoothstep(0.33, 0, f) * 0.09 + smoothstep(0.67, 1, f) * 0.088) *
+      this.unit;
+    if (base < 0.5) return 0;
+    // A row of narrow spires along the top
+    const step = this.cols / 76;
+    const k = Math.floor(x / step);
+    const r = hash(k, 47);
+    const tip =
+      r > 0.36
+        ? Math.max(0, 1 - Math.abs((x / step - k) * 2 - 1) * 1.1) *
+          (0.014 + r * 0.028) *
+          this.unit
+        : 0;
+    return base + tip;
   }
 
   /** Draws everything that does not move, once per size or theme. */
   private buildLand() {
-    const { cols: W, landRows: L, mountain: mh, land, pal } = this;
-    land.fill(0);
-    // `up` counts rows above the waterline: 0 is the row just above the water
-    const put = (x: number, up: number, col: number) => {
+    const { cols: W, rows: H, landRows: L, unit: R, back, front, pal } = this;
+    back.fill(0);
+    front.fill(0);
+    this.peakTop.fill(0);
+    const put = (layer: Uint32Array, x: number, up: number, col: number) => {
       const y = L - 1 - up;
-      if (x >= 0 && x < W && y >= 0 && y < L) land[y * W + x] = col;
+      if (x >= 0 && x < W && y >= 0 && y < L) layer[y * W + x] = col;
     };
+    const lightRight = pal.light.x > 0.5;
 
-    // Two low, hazy ranges filling the gap between the mountains
+    // The farthest ridge: a pale line of hills right on the horizon
+    for (let x = 0; x < W; x++) {
+      const f = x / W;
+      const h = Math.round(
+        (0.036 +
+          0.02 * Math.sin(f * 6.4 + 0.6) +
+          (noise(x * 0.05, 2.4) - 0.5) * 0.02) *
+          R,
+      );
+      for (let up = 0; up < h; up++) {
+        const t = up / h;
+        put(back, x, up, bayer(x, up) < t * 0.8 + 0.1 ? pal.hills[0] : pal.air);
+      }
+      this.peakTop[x] = Math.max(this.peakTop[x], h);
+    }
+
+    // Two hazy ranges in the gap between the mountains, the far one first
+    const nearRange = new Float32Array(W);
     for (let plane = 0; plane < 2; plane++) {
-      for (let x = 0; x < W; x++) {
+      const ridgeAt = (x: number) => {
         const f = x / W;
-        const saw = (f * (4.3 - plane * 1.2) + plane * 0.44) % 1;
-        const ridge = 1 - Math.abs(saw * 2 - 1);
-        const h = Math.round(
-          mh *
-            (0.1 +
-              ridge * (0.14 - plane * 0.05) +
-              noise(x * 0.12, plane * 7) * 0.05),
-        );
+        const gap = smoothstep(0.1, 0.33, f) * smoothstep(0.93, 0.66, f);
+        const ridge =
+          noise(f * 5.2 + plane * 3.1, plane * 11 + 1) * 0.58 +
+          noise(f * 13 + plane, plane * 5 + 2) * 0.28 +
+          noise(f * 36, plane + 7) * 0.14;
+        const h = plane
+          ? 0.012 + 0.05 * ridge * ridge * 1.6
+          : 0.04 + 0.07 * ridge;
+        return h * R * gap;
+      };
+      for (let x = 0; x < W; x++) {
+        const h = Math.round(ridgeAt(x));
+        if (h < 1) continue;
+        if (plane) nearRange[x] = h;
+        else this.peakTop[x] = Math.max(this.peakTop[x], h);
+        const slope = ridgeAt(x + 2) - ridgeAt(x - 2);
+        const facing = lightRight ? slope < -0.4 : slope > 0.4;
+        // Little treetops poke up along the near range
+        const step = W / 130;
+        const k = Math.floor(x / step);
+        const tip =
+          (1 - Math.abs((x / step - k) * 2 - 1)) * hash(k, 42) * 3.2 + 0.6;
         for (let up = 0; up < h; up++) {
-          const haze = up / Math.max(1, h);
-          let col =
-            bayer(x, up) < haze * (plane ? 0.5 : 0.8)
-              ? pal.haze[0]
-              : pal.haze[plane ? 2 : 1];
-          // Tiny treetops along the nearer range
-          if (plane === 1 && up < 1 + hash(x, 9) * 2) col = pal.forest[0];
-          put(x, up, col);
+          const haze = 1 - up / h;
+          const q =
+            Math.floor(
+              clamp(haze * haze * (plane ? 0.62 : 0.78)) * 6 + bayer(x, up),
+            ) / 6;
+          let col = mix(pal.hills[plane + 1], pal.air, q * 0.55);
+          if (!pal.night && facing && h - up <= 2)
+            col = mix(col, pal.rock[2], 0.45);
+          if (plane && up < tip) col = mix(pal.treeline, pal.air, 0.3);
+          put(back, x, up, col);
         }
       }
     }
 
-    // Craggy peaks: [centre, height, left slope, right slope]. Outer ones last, in front.
-    const peaks = [
-      [0.22, 0.72, 0.12, 0.15],
-      [0.79, 0.64, 0.15, 0.13],
-      [0.08, 1.0, 0.15, 0.17],
-      [0.92, 0.9, 0.17, 0.15],
-    ];
-    peaks.forEach(([c, ph, lw, rw], seed) => {
-      const height = ph * mh;
+    // Craggy peaks, the ones further back first
+    const order = [...PEAKS].sort((a, b) => Number(a[4]) - Number(b[4]));
+    order.forEach(([c, ph, lw, rw, isFront], seed) => {
+      const height = ph * R;
+      const cx = c * W;
       for (let x = 0; x < W; x++) {
         const f = x / W;
-        const base = 1 - (f < c ? (c - f) / lw : (f - c) / rw);
-        if (base <= 0) continue;
-        const jag =
-          (noise(x * 0.3, seed * 9) - 0.5) * 0.16 +
-          (noise(x * 1.1, seed * 9 + 5) - 0.5) * 0.06;
-        const top = Math.round((base + jag * base) * height);
+        const cone = 1 - (f < c ? (c - f) / lw : (f - c) / rw);
+        if (cone <= 0) continue;
+        const crag =
+          ((noise(x * 0.095, seed * 9 + 1) - 0.5) * 0.042 +
+            (noise(x * 0.21, seed * 9 + 5) - 0.5) * 0.018 +
+            Math.sin(x * 0.087 + seed * 4) * 0.014) *
+          H *
+          smoothstep(0.05, 0.35, cone);
+        const top = Math.round(Math.max(0, cone * height + crag));
+        this.peakTop[x] = Math.max(this.peakTop[x], top);
         for (let up = 0; up <= top; up++) {
+          const b = bayer(x, up);
           const elev = up / height;
-          const spine = c * W + (noise(up * 0.2, seed * 3) - 0.5) * 5;
-          const lit = x > spine;
-          let lum = lit ? 0.6 : 0.3;
-          lum +=
-            (noise(x * 0.5 + up * 0.3 * (lit ? -1 : 1), up * 0.4 + seed) -
-              0.5) *
-            0.4;
-          if (elev > 0.66 + (noise(x * 0.4, up * 0.2 + seed) - 0.5) * 0.3)
-            lum += 0.5;
-          lum += (bayer(x, up) - 0.5) * 0.22;
-          put(
-            x,
-            up,
-            lum < 0.25
-              ? pal.rock[2]
-              : lum < 0.5
-                ? pal.rock[1]
-                : lum < 0.82
-                  ? pal.rock[0]
-                  : pal.snow,
+          // The ridge line leans away from the light on the way down
+          const spine =
+            cx +
+            (noise(up * 0.085, seed * 5 + 2) - 0.5) * W * 0.036 -
+            (top - up) * 0.12 * (W / H) * (lightRight ? 1 : -1);
+          const lit = lightRight ? x >= spine : x <= spine;
+          const dir = lightRight ? 1 : -1;
+          const gully = fbm(
+            (x - spine) * 0.1 + up * 0.07 * dir,
+            up * 0.16 + seed * 3,
           );
+          const rib = noise(x * 0.15 - up * 0.11 * dir, up * 0.1 + seed);
+          let lum = lit ? 0.54 : 0.18;
+          lum += (gully - 0.5) * 0.34 + (rib - 0.5) * 0.18;
+          lum += elev * (lit ? 0.24 : 0.08);
+          // A sliver of light along the crest on the shaded side
+          const fromSpine = Math.abs(x - spine) / W;
+          if (!lit && fromSpine < 0.016 && elev > 0.45)
+            lum += 0.26 * (1 - fromSpine / 0.016);
+          lum += (b - 0.5) * 0.22;
+          let col =
+            lum > 0.84 && elev > 0.4
+              ? pal.rock[3]
+              : lum > 0.54
+                ? pal.rock[2]
+                : lum > 0.31
+                  ? pal.rock[1]
+                  : pal.rock[0];
+          // Haze settles in the valley, and the back peaks sit in the air
+          const valley = Math.exp((-up / R) * 18) * 0.24;
+          col = mix(col, mix(pal.air, pal.rock[2], 0.55), valley);
+          if (!isFront) col = mix(col, pal.air, 0.1);
+          put(back, x, up, col);
         }
       }
     });
 
-    // Dark forest behind the shore trees
+    // Dark wood behind the shore trees
+    const groveH = new Float32Array(W);
     for (let x = 0; x < W; x++) {
-      const f = x / W;
-      const amount = smoothstep(0.34, 0, f) + smoothstep(0.66, 1, f);
-      if (amount <= 0) continue;
-      const spire = hash(x >> 1, 4);
-      const h =
-        this.bankHeight(x) +
-        amount * mh * 0.1 +
-        (spire > 0.4 ? spire * 4 : 0) * amount;
-      for (let up = 0; up < h; up++)
-        put(x, up, hash(x, up) > 0.82 ? pal.forest[1] : pal.forest[0]);
+      const h = Math.round(this.grove(x));
+      groveH[x] = h;
+      for (let up = 0; up < h; up++) put(front, x, up, pal.grove);
     }
 
-    // Shore pines, smaller ones first so bigger ones stand in front
-    const pines: { x: number; h: number }[] = [];
-    const count = Math.max(4, Math.round(W / 30));
-    for (let side = 0; side < 2; side++) {
-      for (let i = 0; i < count; i++) {
-        const r = hash(i, side + 11);
-        const f = side === 0 ? 0.01 + r * 0.3 : 0.69 + r * 0.3;
-        const edge = side === 0 ? 1 - f / 0.31 : (f - 0.69) / 0.31;
-        const h = (0.3 + hash(i, side + 21) * 0.22) * mh * (0.55 + edge * 0.6);
-        pines.push({ x: Math.round(f * W), h });
-      }
-    }
-    pines.sort((a, b) => a.h - b.h);
-    for (const tree of pines) {
-      const base = Math.round(this.bankHeight(tree.x) * 0.45);
-      const width = tree.h * 0.28;
-      for (let up = 0; up < tree.h * 0.14; up++)
-        put(tree.x, base + up, pal.trunk);
-      for (let row = 0; row < tree.h * 0.9; row++) {
-        const rel = row / (tree.h * 0.9);
-        const tier = (rel * 6.5) % 1;
-        const half = Math.round(
-          width * (1 - rel * 0.94) * (0.5 + 0.5 * (1 - tier)),
-        );
-        const up = Math.round(base + tree.h * 0.1 + row);
-        for (let dx = -half; dx <= half; dx++) {
-          const lit = dx > 0 && bayer(tree.x + dx, up) < 0.7;
-          put(tree.x + dx, up, lit ? pal.pine[1] : pal.pine[0]);
-        }
-      }
-      put(tree.x, Math.round(base + tree.h), pal.pine[0]);
-    }
+    // Shore pines, the small ones first so the big ones stand in front
+    for (const [c, half, tall] of PINES)
+      this.pine(Math.round(c * W), half * W, tall * R, c * 97, lightRight);
 
     // Grassy banks sloping into the water
     for (let x = 0; x < W; x++) {
-      const top = Math.round(this.bankHeight(x));
+      const bh = this.bank(x / W);
+      const top = Math.round(bh);
       for (let up = 0; up < top; up++) {
-        const col =
-          top - up <= 2
+        const b = bayer(x, up);
+        const patch = noise(x * 0.12, up * 0.28) + (b - 0.5) * 0.22;
+        let col =
+          top - up < 0.018 * R || patch > 0.78
             ? pal.grass[0]
-            : hash(x, up) > 0.86
+            : up < 0.014 * R || patch < 0.28
               ? pal.grass[2]
               : pal.grass[1];
-        put(x, up, col);
+        // Rocks and bare earth along the waterline
+        if (up < 0.028 * R && noise(x * 0.1 + 2.5, up * 0.2) > 0.68)
+          col = up > 0.014 * R ? pal.dirt[0] : pal.dirt[1];
+        if (up < 0.006 * R) col = mix(col, pal.grove, 0.4);
+        put(front, x, up, col);
+      }
+      // How far the shore reflects in the water, and in which colour
+      this.shoreTop[x] = Math.max(
+        bh * 1.6,
+        groveH[x] * 0.85,
+        nearRange[x] * 0.9,
+      );
+      this.shoreInk[x] = bh > 1 ? pal.bankMirror : pal.mirror;
+    }
+  }
+
+  /** One pine: stacked skirts of branches, lit on the side facing the light. */
+  private pine(
+    cx: number,
+    half: number,
+    tall: number,
+    seed: number,
+    lightRight: boolean,
+  ) {
+    const { cols: W, landRows: L, front, pal } = this;
+    const base = Math.round(this.bank(cx / W) * 0.56);
+    const put = (x: number, up: number, col: number) => {
+      const y = L - 1 - up;
+      if (x >= 0 && x < W && y >= 0 && y < L) front[y * W + x] = col;
+    };
+    const rows = Math.round(tall);
+    const trunk = Math.max(1, Math.round(half * 0.13));
+    for (let row = 0; row < rows; row++) {
+      const rel = row / rows;
+      const up = base + row;
+      if (rel < 0.22)
+        for (let dx = -trunk; dx <= trunk; dx++) put(cx + dx, up, pal.trunk);
+      if (rel < 0.15) continue;
+      const crown = (rel - 0.12) / 0.88;
+      const tiers = 7.5;
+      const tier = Math.floor(crown * tiers);
+      const inTier = crown * tiers - tier; // 0 at the bottom of a skirt
+      for (let side = -1; side <= 1; side += 2) {
+        const reach = 0.76 + hash(tier + seed, side + 3) * 0.46;
+        const width =
+          half *
+          (1 - Math.pow(crown, 0.92) * 0.88) *
+          (0.58 + 0.42 * (1 - inTier)) *
+          reach;
+        for (let dx = side < 0 ? -1 : 0; Math.abs(dx) <= width; dx += side) {
+          const x = cx + dx;
+          const twig = noise(dx * (9 / half) + seed, crown * 14 + seed);
+          if (Math.abs(dx) / width > 0.66 && twig < 0.36) continue;
+          const lit = lightRight ? dx > -width * 0.08 : dx < width * 0.08;
+          const lum =
+            (lit ? 0.56 : 0.22) +
+            (1 - inTier) * 0.22 +
+            (twig - 0.45) * 0.28 +
+            crown * 0.14 +
+            (bayer(x, up) - 0.5) * 0.24;
+          put(
+            x,
+            up,
+            lum > 0.72 ? pal.pine[2] : lum > 0.46 ? pal.pine[1] : pal.pine[0],
+          );
+        }
       }
     }
   }
 
-  private drawWater(t: number, hz: number) {
-    const { cols: W, rows: H, out, land, landRows: L, pal } = this;
-    const depth = Math.max(1, H * 0.3);
-    const glintX = W * 0.8;
+  private drawWater(t: number, hz: number, shown: number, lightX: number) {
+    const { cols: W, rows: H, out, pal } = this;
+    const span = Math.max(1, H - hz);
+    const night = pal.night;
     for (let y = Math.max(hz, 0); y < H; y++) {
       const down = y - hz;
-      const d = down / depth;
-      // Long, slow swells: stretched noise drifting sideways
-      const sway = Math.round((noise(y * 0.5, t * 0.5) - 0.5) * 2);
-      const mirror = L - 1 - Math.floor(down * 1.2);
-      // The path of light widens towards the viewer and wobbles row by row
-      const half = W * (0.03 + d * 0.025);
-      const shift = (noise(y * 0.3, t * 0.4) - 0.5) * half * 0.8;
+      const d = (down + 0.5) / span;
+      // Ripples are fine and flat far away, broad and open close by
+      const row = Math.pow(d, 0.62);
+      const fx = (0.085 - row * 0.055) * (1 + 0.15 * Math.sin(row * 7));
+      // The path of light widens towards the viewer and waves row by row
+      const pathW = W * (0.032 + 0.073 * d) * (night ? 0.62 : 1);
+      const pathX = lightX - Math.sin(d * 54 - t * 2) * W * 0.003;
+      const mistAmt = Math.exp(-d * 30) * 0.78;
+      const deep = smoothstep(0.76, 1, d) * 0.58;
+      const ripStrength = 0.22 - d * 0.1;
       for (let x = 0; x < W; x++) {
         const b = bayer(x, y);
-        const swell = noise(x * 0.045 + t * 0.12, y * 0.55) - 0.5;
-        const level = clamp(0.15 + d * 0.8 + swell * 0.35, 0, 0.999) * 3;
-        const lower = Math.floor(level);
-        let col = pal.water[Math.min(lower + (b < level - lower ? 1 : 0), 3)];
+        // Four depth tones, stepped with a dithered edge
+        const wobble =
+          (noise((x >> 2) * 0.13, (y >> 2) * 0.55 + 2) - 0.5) * 0.34;
+        const level = clamp(Math.sqrt(d) + wobble, 0, 0.999) * 4;
+        let tone = Math.floor(level);
+        if ((level - tone - 0.55) / 0.45 > b + 0.03) tone++;
+        let col = pal.water[Math.min(tone, 3)];
 
-        // Faint mirror image of the shore right under it
-        if (mirror >= 0 && d < 0.3) {
-          const src = land[mirror * W + clamp(x + sway, 0, W - 1)];
-          if (src) col = mix(src, col, 0.72 + d);
+        const w1 = noise((x - W / 2) * fx + t * 0.26, row * 40 - t * 0.55);
+        const w2 = noise(
+          (x - W / 2) * fx * 1.8 - t * 0.18,
+          row * 60 - t * 0.75,
+        );
+        const crest = w1 * 0.65 + w2 * 0.35 + (b - 0.5) * 0.16 > 0.56;
+        if (crest) col = mix(col, pal.ripple, ripStrength);
+
+        // The mountains mirrored upside down, broken up by the ripples
+        const mx = Math.round(
+          x +
+            (w1 - 0.5) * 0.022 * W * (0.3 + d) +
+            Math.sin(down * 0.55 - t * 1.3),
+        );
+        const mh = this.peakTop[clamp(mx, 0, W - 1)] * 0.92;
+        if (down < mh)
+          col = mix(
+            col,
+            pal.mirror,
+            (1 - (down / mh) * 0.55) * (crest ? 0.26 : 0.62),
+          );
+
+        // Dark bars under the shore, wavering
+        const edge = this.shoreTop[x] * 0.78;
+        if (edge > 1.5) {
+          const dist = down + Math.sin(down * 0.68 + t * 1.9 + x * 0.08) * 0.65;
+          if (dist < edge && noise(x * 0.2, down * 0.45 - t * 0.8) > 0.36)
+            col = mix(col, this.shoreInk[x], (1 - down / edge) * 0.48);
         }
 
-        // Short light and dark dashes that slide along
-        const dash = noise(x * 0.16 - t * 0.35, y * 1.1 + 7);
-        if (dash > 0.84 && b < 0.75) col = pal.streak;
-        else if (dash < 0.16 && b < 0.5) col = pal.dash;
-
-        // Sun or moon path
-        const off = Math.abs(x - glintX - shift);
-        if (off < half * 1.35) {
-          const shimmer = noise(x * 0.5 + 3, y * 0.9 - t * 1.2);
-          const inside = off < half;
-          if (
-            (inside && shimmer > 0.1) ||
-            (!inside && b < 0.45 && shimmer > 0.35)
-          )
-            col = b < 0.3 && inside ? pal.glint[1] : pal.glint[0];
+        // Light on the water
+        const off = (x - pathX) / pathW;
+        if (off > -1.6 && off < 1.6) {
+          const sparkle = noise(x * 0.1 + t * 0.2, d * 52 - t * 1.4);
+          const v =
+            Math.exp(-off * off * 2) * (0.35 + sparkle * 0.68 + (1 - d) * 0.22);
+          if (v + (b - 0.5) * 0.26 > 0.45)
+            col = mix(
+              col,
+              b < 0.25 ? pal.path[1] : pal.path[0],
+              night ? 0.75 : 0.92,
+            );
         }
 
-        out[y * W + x] = col;
+        // The far edge melts into the haze; the near water deepens
+        col = mix(col, pal.haze, mistAmt);
+        col = mix(col, pal.depths, deep);
+        const i = y * W + x;
+        out[i] = shown < 1 ? mix(out[i], col, shown) : col;
       }
     }
-    // Dark line where the water meets the land
-    if (hz >= 0 && hz < H) out.fill(pal.shore, hz * W, hz * W + W);
   }
 
   private sprite(
     art: string[],
     x: number,
     y: number,
-    colours: Record<string, number>,
+    inks: Record<string, Ink>,
     floor = Infinity,
   ) {
     const { cols, rows, out } = this;
     art.forEach((line, dy) => {
       for (let dx = 0; dx < line.length; dx++) {
-        const col = colours[line[dx]];
+        const ink = inks[line[dx]];
         const px = x + dx;
         const py = y + dy;
-        if (col && px >= 0 && px < cols && py >= 0 && py < rows && py < floor)
-          out[py * cols + px] = col;
+        if (!ink || px < 0 || px >= cols || py < 0 || py >= rows || py >= floor)
+          continue;
+        const i = py * cols + px;
+        out[i] = typeof ink === "number" ? ink : ink(out[i]);
       }
     });
   }
 
   private drawBoats(t: number, hz: number) {
     const { cols: W, rows: H, pal } = this;
-    const depth = H * 0.3;
-    const colours = {
-      S: pal.sail[0],
-      J: pal.sail[1],
-      m: pal.hull,
+    const span = H - hz;
+    const inks: Record<string, Ink> = {
+      L: pal.sail[0],
+      S: pal.sail[1],
+      s: pal.sail[2],
       H: pal.hull,
+      r: (under) => mix(under, pal.sail[1], 0.22),
     };
     BOATS.forEach((boat, i) => {
-      const art = boat.small ? BOAT_SMALL : BOAT;
-      const span = W + 24;
+      const art = boat.depth < 0.25 ? BOAT_SMALL : BOAT;
+      const wrap = W + 24;
       const x =
-        Math.round((((boat.x * W + boat.speed * t) % span) + span) % span) - 12;
-      const bob = Math.sin(t * 1.4 + i * 2) > 0.6 ? 1 : 0;
+        Math.round((((boat.x * W + boat.speed * t) % wrap) + wrap) % wrap) - 12;
+      const bob = Math.sin(t * 1.3 + i * 2) > 0.7 ? 1 : 0;
       // The waterline sits under the hull; reflection rows hang below it
       const hull = art.findIndex((line) => line.includes("H"));
-      const y = Math.round(hz + boat.depth * depth) - hull - 1 + bob;
-      this.sprite(art, x, y, colours);
+      const y = Math.round(hz + boat.depth * span) - hull + bob;
+      // Far boats sit in the haze
+      const fade = boat.depth < 0.12 ? 0.45 : 0;
+      if (fade) {
+        const hazy: Record<string, Ink> = {};
+        for (const k in inks) {
+          const ink = inks[k];
+          hazy[k] =
+            typeof ink === "number"
+              ? (u) => mix(mix(ink, pal.haze, fade), u, 0.15)
+              : ink;
+        }
+        this.sprite(art, x, y, hazy);
+      } else this.sprite(art, x, y, inks);
     });
   }
 
   private drawDolphins(t: number, hz: number) {
     const { cols: W, rows: H, pal } = this;
-    const depth = H * 0.3;
-    const colours = { D: pal.dolphin[0], W: pal.dolphin[1] };
+    const span = H - hz;
+    const [body, back, belly, fin, eye] = pal.dolphin;
+    const inks = { D: body, h: back, w: belly, o: fin, e: eye };
     DOLPHINS.forEach((dolphin) => {
-      const f = ((t + dolphin.offset) % dolphin.every) / 1.4; // 1.4s in the air
+      const f = ((t + dolphin.offset) % dolphin.every) / 1.6; // 1.6s in the air
       if (f >= 1) return;
-      const water = Math.round(hz + dolphin.depth * depth);
-      const x = Math.round(dolphin.x * W + f * 12);
-      const y = water - Math.round(Math.sin(f * Math.PI) * 6) - 4;
-      const frame = DOLPHIN[f < 0.35 ? 0 : f < 0.65 ? 1 : 2];
-      this.sprite(frame, x, y, colours, water);
+      const water = Math.round(hz + dolphin.depth * span);
+      const x = Math.round(dolphin.x * W + f * 14);
+      const y = water - Math.round(Math.sin(f * Math.PI) * 7) - 4;
+      const frame = DOLPHIN[f < 0.33 ? 0 : f < 0.66 ? 1 : 2];
+      this.sprite(frame, x, y, inks, water);
       // A small splash where it leaves and enters the water
-      if (f < 0.15 || f > 0.85) {
-        const sx = f < 0.15 ? x + 1 : x + 7;
-        this.sprite(["S.S", ".S."], sx - 1, water - 1, { S: pal.streak });
+      if (f < 0.14 || f > 0.86) {
+        const sx = f < 0.14 ? x + 1 : x + 8;
+        this.sprite(["S.S", ".S."], sx - 1, water - 1, { S: pal.ripple });
       }
     });
   }
 
   private drawBirds(t: number, hz: number) {
-    const { cols: W, mountain, pal } = this;
+    const { cols: W, unit, pal } = this;
+    const [body, wing, dark, head, beak] = pal.bird;
+    const inks = { b: body, t: wing, k: dark, g: head, y: beak };
     BIRDS.forEach((bird, i) => {
-      const span = W + 20;
-      const x = Math.round((bird.x * W + bird.speed * t) % span) - 10;
+      const wrap = W + 20;
+      const x = Math.round((bird.x * W + bird.speed * t) % wrap) - 10;
       const y = Math.round(
-        hz - mountain * (0.25 + bird.y * 0.5) + Math.sin(t * 0.7 + i) * 2,
+        hz - unit * (0.06 + bird.y * 0.16) + Math.sin(t * 0.7 + i) * 2,
       );
       // Birds keep out of the open sky around the words
-      if (this.gap(x + 4, y + 1, 0.7) < 6) return;
-      const frame = BIRD[Math.floor(t * 2.5 + i) % 2];
-      this.sprite(frame, x, y, { B: pal.bird, d: pal.trunk });
+      if (this.gap(x + 4, y + 1, 0.7) < 4) return;
+      const frame = BIRD[Math.floor(t * 3 + i) % 2];
+      this.sprite(frame, x, y, inks);
     });
   }
 }

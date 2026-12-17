@@ -108,6 +108,13 @@ export function SkyBackdrop() {
       if (!image) return;
       measure(left);
       const { progress, horizon } = lake();
+      // The words fade and sharpen in once the lake is on its way up
+      document
+        .getElementById("contact")
+        ?.style.setProperty(
+          "--reveal",
+          smoothstep(0.24, 0.54, progress).toFixed(3),
+        );
       // Never let the sky show past the bottom of the contact section
       const end = document.getElementById("contact")?.getBoundingClientRect();
       const below = end ? Math.max(0, innerHeight - end.bottom) : 0;
@@ -151,7 +158,7 @@ export function SkyBackdrop() {
     <div
       ref={boxRef}
       aria-hidden
-      className="pointer-events-none fixed inset-y-0 z-0 overflow-hidden bg-[#fcf9f4] dark:bg-[#0f2462]"
+      className="pointer-events-none fixed inset-y-0 z-0 overflow-hidden bg-[#fcf9f4] dark:bg-[#0f2254]"
     >
       <canvas ref={canvasRef} className="block [image-rendering:pixelated]" />
     </div>

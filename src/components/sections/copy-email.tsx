@@ -3,7 +3,13 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
-export function CopyEmail({ email }: { email: string }) {
+export function CopyEmail({
+  email,
+  className = "gap-3 text-[1.0625rem]",
+}: {
+  email: string;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -17,7 +23,7 @@ export function CopyEmail({ email }: { email: string }) {
   }
 
   return (
-    <div className="inline-flex items-center gap-3 text-[1.0625rem] font-medium">
+    <div className={`inline-flex items-center font-medium ${className}`}>
       <a
         href={`mailto:${email}`}
         className="underline decoration-foreground/25 underline-offset-[6px] transition-colors hover:decoration-foreground"

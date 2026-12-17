@@ -75,7 +75,7 @@ export default async function CaseStudyPage({
     // Case studies always read in dark mode, like a focused reading room.
     <div className="dark min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-40 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1080px] items-center gap-10 px-6 sm:px-8">
+        <div className="frame-col frame-pad flex h-16 items-center gap-10">
           <Link href="/" className="text-[15px] font-medium">
             Pratham Prabhu
           </Link>
@@ -96,7 +96,7 @@ export default async function CaseStudyPage({
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1080px] gap-12 px-6 pt-12 pb-24 sm:px-8 lg:grid-cols-[minmax(0,1fr)_180px] lg:gap-20">
+      <div className="frame-col frame-pad grid gap-12 pt-12 pb-24 lg:grid-cols-[minmax(0,1fr)_180px] lg:gap-20">
         <article>
           <Link
             href="/#projects"

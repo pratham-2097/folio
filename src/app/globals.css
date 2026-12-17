@@ -77,3 +77,29 @@ body {
   background: var(--foreground);
   color: var(--background);
 }
+
+/* Frame column: space outside the rails, and padding inside them. */
+:root {
+  --frame-gutter: 8px;
+  --frame-pad: 16px;
+}
+@media (min-width: 640px) {
+  :root {
+    --frame-gutter: 24px;
+    --frame-pad: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --frame-gutter: max(10vw, (100vw - 90rem) / 2);
+    --frame-pad: 64px;
+  }
+}
+
+@utility frame-col {
+  margin-inline: var(--frame-gutter);
+  margin-inline: round(down, var(--frame-gutter), 1px);
+}
+@utility frame-pad {
+  padding-inline: var(--frame-pad);
+}

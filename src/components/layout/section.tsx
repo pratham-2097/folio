@@ -40,5 +40,5 @@ export function Container({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={cn("px-6 sm:px-8", className)}>{children}</div>;
+  return <div className={cn("frame-pad", className)}>{children}</div>;
 }

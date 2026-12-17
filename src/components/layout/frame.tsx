@@ -14,7 +14,7 @@ export function Frame({
   return (
     <div
       className={cn(
-        "relative mx-auto min-h-screen w-[calc(100%-3rem)] max-w-[1080px] border-x border-line",
+        "frame-col relative min-h-screen border-x border-line",
         className,
       )}
     >

@@ -33,11 +33,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // Browser extensions (password managers, antivirus) add attributes to the
+    // page before React loads. This stops those from showing as hydration errors.
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geist.variable} ${inter.variable} ${mono.variable} h-full antialiased`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full" suppressHydrationWarning>{children}</body>
     </html>
   );
 }

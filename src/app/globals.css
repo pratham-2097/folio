@@ -1,11 +1,78 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+
+/* Class-based dark mode, so a toggle can control it later. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Color tokens.
+ * Components never use raw colors. They use these names, so day/night
+ * (and later, time-of-day) can re-theme everything from one place.
+ */
+:root {
+  --background: #ffffff;
+  --foreground: #090d16; /* near-black with a hint of blue: softer than pure #000 */
+  --muted: rgb(9 13 22 / 0.6); /* secondary text */
+  --line: #e7e8eb; /* 1px hairlines: frame, dividers */
+  --dot: #090d16; /* grid intersection dots */
+  --link: #2563eb;
+  --surface: #f6f7f9; /* subtle fills: icon buttons, pills */
+}
+
+.dark {
+  --background: #000000;
+  --foreground: #fafafa;
+  --muted: rgb(250 250 250 / 0.6);
+  --line: #1d1e22;
+  --dot: #5b5e66;
+  --link: #7aa7ff;
+  --surface: #121316;
+}
 
 @theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-dot: var(--dot);
+  --color-link: var(--link);
+  --color-surface: var(--surface);
+
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
+/*
+ * Type scale. Big text gets tighter tracking, small labels get wider tracking.
+ * Fluid sizes use clamp(min, preferred, max) so headings scale with the viewport.
+ */
+@theme {
+  --text-display: clamp(2.75rem, 1.5rem + 4.4vw, 4.5rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.035em;
+
+  --text-heading: 1.875rem;
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.02em;
+
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.6;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1;
+  --text-label--letter-spacing: 0.2em;
+}
+
 body {
+  background: var(--background);
+  color: var(--foreground);
   font-family: var(--font-sans);
+  /* Full-bleed dividers are wider than the frame; clip instead of scrolling sideways. */
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--foreground);
+  color: var(--background);
 }

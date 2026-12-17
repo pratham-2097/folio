@@ -1,6 +1,5 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { Container, Section } from "@/components/layout/section";
-import { PixelScene } from "@/components/scene/pixel-scene";
 import { RotatingText } from "@/components/ui/rotating-text";
 
 const focus = [
@@ -28,7 +27,6 @@ function B({ children }: { children: React.ReactNode }) {
 export function Hero() {
   return (
     <Section id="about" className="py-24 sm:py-32">
-      <PixelScene variant="sky" />
       <Container className="relative z-10 text-center">
         <h1 data-clear className="font-display text-display font-medium">
           Hi, I&apos;m Pratham.

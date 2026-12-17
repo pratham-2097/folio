@@ -1,45 +1,60 @@
-import { ArrowUpRight } from "lucide-react";
+import { Send } from "lucide-react";
 import { Container, Section } from "@/components/layout/section";
-import { PixelScene } from "@/components/scene/pixel-scene";
 import { CopyEmail } from "@/components/sections/copy-email";
 
 const EMAIL = "prabhupv@mail.uc.edu";
+
+const pill =
+  "inline-flex h-12 items-center gap-2 rounded-full px-6 text-[15px] font-medium transition-opacity hover:opacity-90";
 
 export function Contact() {
   return (
     <Section
       id="contact"
-      className="min-h-[880px] pt-20 sm:min-h-[720px] sm:pt-28 lg:min-h-[780px]"
+      className="min-h-[calc(62svh+24px)] pt-16 pb-[28svh] sm:min-h-[calc(62svh+80px)] sm:pt-[120px]"
     >
-      <PixelScene variant="lake" />
       <Container className="relative z-10 text-center">
         <h2 data-clear className="font-display text-display font-medium">
-          Let&apos;s build something.
+          Get in touch
         </h2>
         <p
           data-clear
-          className="mx-auto mt-6 max-w-[32rem] text-[1.0625rem] leading-relaxed text-foreground/75"
+          className="mx-auto mt-6 max-w-[34rem] text-[1.0625rem] leading-relaxed text-foreground/80"
         >
-          I&apos;m open to full-time roles starting spring 2027. If you have a
-          problem worth solving, send me a note.
+          Working on something interesting, or hiring for a role I might fit?
+          Send me a note and tell me a bit about it.
         </p>
+
+        <div data-clear className="mt-7 flex justify-center">
+          <CopyEmail email={EMAIL} />
+        </div>
 
         <div
           data-clear
-          className="mt-10 flex flex-wrap items-center justify-center gap-4"
+          className="mt-8 flex flex-wrap items-center justify-center gap-3"
         >
-          <CopyEmail email={EMAIL} />
+          <a
+            href={`mailto:${EMAIL}`}
+            className={`${pill} bg-foreground text-background`}
+          >
+            Let&apos;s connect
+            <Send size={16} />
+          </a>
           <a
             href="https://www.linkedin.com/in/pratham-prabhu-a6062a257"
             target="_blank"
             rel="noreferrer"
-            className="group inline-flex h-11 items-center gap-1.5 text-[15px] text-foreground/75 transition-colors hover:text-foreground"
+            className={`${pill} bg-background text-foreground shadow-[0_0_0_1px_var(--line)]`}
           >
-            Message on LinkedIn
-            <ArrowUpRight
-              size={15}
-              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
+            LinkedIn
+          </a>
+          <a
+            href="https://github.com/pratham-2097"
+            target="_blank"
+            rel="noreferrer"
+            className={`${pill} bg-background text-foreground shadow-[0_0_0_1px_var(--line)]`}
+          >
+            GitHub
           </a>
         </div>
       </Container>

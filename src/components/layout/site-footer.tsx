@@ -12,7 +12,7 @@ const links = [
 
 export function SiteFooter() {
   return (
-    <footer>
+    <footer className="relative z-10 bg-background">
       <Section>
         <Container className="flex flex-col items-center gap-5 py-8 text-sm text-foreground/60 sm:flex-row sm:justify-between">
           <p>© 2026 Pratham Prabhu</p>

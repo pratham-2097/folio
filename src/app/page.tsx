@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/header/site-header";
 import { Frame } from "@/components/layout/frame";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { SkyBackdrop } from "@/components/scene/sky-backdrop";
 import { Achievements } from "@/components/sections/achievements";
 import { Contact } from "@/components/sections/contact";
 import { Hero } from "@/components/sections/hero";
@@ -12,11 +13,15 @@ export default function Home() {
     <>
       <SiteHeader />
       <Frame>
-        <main className="pt-[72px]">
+        <SkyBackdrop />
+        <main className="relative z-10 pt-[72px]">
           <Hero />
-          <Projects />
-          <Skills />
-          <Achievements />
+          {/* Solid sections cover the sky; the hero and contact are windows onto it */}
+          <div className="bg-background">
+            <Projects />
+            <Skills />
+            <Achievements />
+          </div>
           <Contact />
         </main>
         <SiteFooter />

@@ -9,7 +9,9 @@ export type Palette = {
   sky: [number, number, number]; // behind the text, middle, outer
   star: number;
   moon: number;
-  haze: [number, number];
+  haze: [number, number, number];
+  glow: [number, number];
+  dolphin: [number, number];
   rock: [number, number, number];
   snow: number;
   forest: [number, number];
@@ -26,10 +28,12 @@ export type Palette = {
 
 export const day: Palette = {
   night: false,
-  sky: [c("#ffffff"), c("#a7cef7"), c("#72a6ea")],
+  sky: [c("#ffffff"), c("#a6cdf7"), c("#6b9fe6")],
   star: c("#ffffff"),
   moon: c("#ffffff"),
-  haze: [c("#a3bad9"), c("#839fc6")],
+  haze: [c("#b4c8e2"), c("#93abcf"), c("#7891bb")],
+  glow: [c("#f4efd8"), c("#fdf8e8")],
+  dolphin: [c("#5b92d4"), c("#cfe2f6")],
   rock: [c("#b7c2d4"), c("#7688a8"), c("#4d5e80")],
   snow: c("#f2f5fa"),
   forest: [c("#2f4b3b"), c("#3e6148")],
@@ -49,7 +53,9 @@ export const night: Palette = {
   sky: [c("#0f2462"), c("#193d8b"), c("#0a1a4c")],
   star: c("#e9eefc"),
   moon: c("#f3efdf"),
-  haze: [c("#24365f"), c("#1c2c53")],
+  haze: [c("#2a3c66"), c("#22345c"), c("#1b2b50")],
+  glow: [c("#3a4f86"), c("#d9def0")],
+  dolphin: [c("#3c6aa8"), c("#a9c0e2")],
   rock: [c("#3b4d76"), c("#27375b"), c("#1a2745")],
   snow: c("#91a1c7"),
   forest: [c("#0f2124"), c("#16302c")],
@@ -58,7 +64,7 @@ export const night: Palette = {
   trunk: c("#15100f"),
   water: [c("#1b3667"), c("#152d59"), c("#10244a"), c("#0b1b3c")],
   streak: c("#294b83"),
-  glint: c("#dbe2f3"),
+  glint: c("#a9b8db"),
   sail: [c("#c9cfdd"), c("#9aa3b8")],
   hull: c("#070a12"),
   bird: c("#c9cfdd"),

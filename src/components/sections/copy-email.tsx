@@ -17,20 +17,27 @@ export function CopyEmail({ email }: { email: string }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className="group inline-flex h-11 items-center gap-2.5 rounded-full bg-background px-5 text-[15px] text-foreground shadow-[0_0_0_1px_var(--line),0_1px_3px_rgb(0_0_0/0.06)] transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-    >
-      <span>{email}</span>
-      {copied ? (
-        <Check size={15} aria-hidden />
-      ) : (
-        <Copy size={15} aria-hidden className="text-foreground/60" />
-      )}
-      <span className="sr-only" aria-live="polite">
-        {copied ? "Email copied" : "Copy email address"}
-      </span>
-    </button>
+    <div className="inline-flex items-center gap-3 text-[1.0625rem] font-medium">
+      <a
+        href={`mailto:${email}`}
+        className="underline decoration-foreground/25 underline-offset-[6px] transition-colors hover:decoration-foreground"
+      >
+        {email}
+      </a>
+      <button
+        type="button"
+        onClick={copy}
+        className="rounded p-1 text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-foreground"
+      >
+        {copied ? (
+          <Check size={17} aria-hidden />
+        ) : (
+          <Copy size={17} aria-hidden />
+        )}
+        <span className="sr-only" aria-live="polite">
+          {copied ? "Email copied" : "Copy email address"}
+        </span>
+      </button>
+    </div>
   );
 }

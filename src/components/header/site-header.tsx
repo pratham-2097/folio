@@ -15,7 +15,7 @@ const links = [
  */
 export function SiteHeader() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 z-50 bg-background">
       <div className="frame-col frame-pad flex h-[72px] items-center justify-between border-x border-line">
         <div className="flex items-center gap-10">
           <a href="#about" className="rounded-sm">

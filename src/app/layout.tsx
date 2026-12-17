@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { SmoothScroll } from "@/components/effects/smooth-scroll";
 
 // Fonts are self-hosted from npm, so builds need no network access.
 
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full" suppressHydrationWarning>
+        <SmoothScroll />
         {children}
       </body>
     </html>

@@ -1,25 +1,25 @@
 // Tiny hand-drawn sprites. Each letter is one 4px art cell; "." is empty.
-// D dolphin back, W dolphin belly, S main sail, J front sail, m mast, H hull, B bird.
+// S sail, H hull, r reflection, B bird, D dolphin back, W dolphin belly.
 
 export const BOAT = [
-  "....m.....",
-  "...Sm.....",
-  "..SSm.J...",
-  ".SSSmJJ...",
-  "SSSSmJJJ..",
-  "....m.....",
-  "HHHHHHHHHH",
-  ".HHHHHHHH.",
+  ".....S...",
+  "..S..SS..",
+  "..SS.SS..",
+  ".SSS.SSS.",
+  "HHHHHHHHH",
+  ".HHHHHHH.",
+  "..rrrrr..",
+  "...rrr...",
 ];
 
-export const BOAT_SMALL = ["..m..", ".Sm..", "SSmJ.", "HHHHH"];
+export const BOAT_SMALL = ["...S.", ".S.SS", "SS.SS", "HHHHH", ".rrr."];
 
+// Wings up, then gliding. B feathers, d body.
 export const BIRD = [
-  ["B.....B", ".B...B.", "..BBB.."],
-  ["...B...", ".BBBBB.", "B.....B"],
+  ["B.......B", ".BB...BB.", "..BBdBB..", "....d...."],
+  [".........", "BBBBdBBBB", "...BdB...", "........."],
 ];
 
-// Rising, top of the leap, diving back in
 export const DOLPHIN = [
   ["......DD", "....DDDD", "..DDDDW.", ".DDDW...", "DD......"],
   ["...DD...", ".DDDDDD.", "DDWWWWDD", "D......D"],

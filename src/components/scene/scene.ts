@@ -22,9 +22,9 @@ const DOLPHINS = [
 ];
 
 const BIRDS = [
-  { y: 0.62, x: 0.1, speed: 6 },
-  { y: 0.7, x: 0.55, speed: 4.5 },
-  { y: 0.2, x: 0.8, speed: 5 },
+  { y: 0.2, x: 0.08, speed: 3.2 },
+  { y: 0.55, x: 0.55, speed: 2.4 },
+  { y: 0.8, x: 0.82, speed: 2.8 },
 ];
 
 function mix(a: number, b: number, t: number): number {
@@ -131,7 +131,8 @@ export class Scene {
       this.drawBoats(t, hz);
       this.drawDolphins(t, hz);
     }
-    this.drawBirds(t, hz);
+    // Birds only fly over the lake, never in the intro
+    if (lake > 0.3 && !pal.night) this.drawBirds(t, hz);
   }
 
   /** Dithered share (0..1, in quarters) of a height above a step. */
@@ -355,41 +356,52 @@ export class Scene {
 
   private drawWater(t: number, hz: number) {
     const { cols: W, rows: H, out, land, landRows: L, pal } = this;
-    const glintX = W * 0.8;
     const depth = Math.max(1, H * 0.3);
+    const glintX = W * 0.8;
     for (let y = Math.max(hz, 0); y < H; y++) {
       const down = y - hz;
       const d = down / depth;
-      const band = clamp(d, 0, 0.999) * 3;
-      const lower = Math.floor(band);
-      const wob = Math.round((noise(y * 0.7, t * 0.8) - 0.5) * 3);
-      const mirror = L - 1 - Math.floor(down * 1.1);
-      const glintHalf = W * (pal.night ? 0.022 : 0.032) * (0.7 + d * 0.5);
-      const glintShift = (noise(y * 0.35, t * 0.6) - 0.5) * glintHalf;
+      // Long, slow swells: stretched noise drifting sideways
+      const sway = Math.round((noise(y * 0.5, t * 0.5) - 0.5) * 2);
+      const mirror = L - 1 - Math.floor(down * 1.2);
+      // The path of light widens towards the viewer and wobbles row by row
+      const half = W * (0.03 + d * 0.025);
+      const shift = (noise(y * 0.3, t * 0.4) - 0.5) * half * 0.8;
       for (let x = 0; x < W; x++) {
         const b = bayer(x, y);
-        let col = pal.water[Math.min(lower + (b < band - lower ? 1 : 0), 3)];
+        const swell = noise(x * 0.045 + t * 0.12, y * 0.55) - 0.5;
+        const level = clamp(0.15 + d * 0.8 + swell * 0.35, 0, 0.999) * 3;
+        const lower = Math.floor(level);
+        let col = pal.water[Math.min(lower + (b < level - lower ? 1 : 0), 3)];
 
-        // The land, mirrored and softened by the water
-        if (mirror >= 0) {
-          const src = land[mirror * W + clamp(x + wob, 0, W - 1)];
-          if (src) col = mix(src, col, 0.6 + d * 0.6);
+        // Faint mirror image of the shore right under it
+        if (mirror >= 0 && d < 0.3) {
+          const src = land[mirror * W + clamp(x + sway, 0, W - 1)];
+          if (src) col = mix(src, col, 0.72 + d);
         }
 
-        const ripple = noise(x * 0.09 + t * 0.25 * (1 + d), y * 0.8);
-        if (ripple > 0.7 && b < (ripple - 0.7) * 25) col = pal.streak;
+        // Short light and dark dashes that slide along
+        const dash = noise(x * 0.16 - t * 0.35, y * 1.1 + 7);
+        if (dash > 0.84 && b < 0.75) col = pal.streak;
+        else if (dash < 0.16 && b < 0.5) col = pal.dash;
 
-        const off = Math.abs(x - glintX - glintShift);
-        const sparkle = noise(x * 0.6, y * 1.3 + t * 1.5);
-        if (
-          (off < glintHalf && b < 0.4 + sparkle * 0.5) ||
-          (off < glintHalf * 1.4 && b < 0.2)
-        )
-          col = pal.glint;
+        // Sun or moon path
+        const off = Math.abs(x - glintX - shift);
+        if (off < half * 1.35) {
+          const shimmer = noise(x * 0.5 + 3, y * 0.9 - t * 1.2);
+          const inside = off < half;
+          if (
+            (inside && shimmer > 0.1) ||
+            (!inside && b < 0.45 && shimmer > 0.35)
+          )
+            col = b < 0.3 && inside ? pal.glint[1] : pal.glint[0];
+        }
 
         out[y * W + x] = col;
       }
     }
+    // Dark line where the water meets the land
+    if (hz >= 0 && hz < H) out.fill(pal.shore, hz * W, hz * W + W);
   }
 
   private sprite(
@@ -426,7 +438,9 @@ export class Scene {
       const x =
         Math.round((((boat.x * W + boat.speed * t) % span) + span) % span) - 12;
       const bob = Math.sin(t * 1.4 + i * 2) > 0.6 ? 1 : 0;
-      const y = Math.round(hz + boat.depth * depth) - art.length + 1 + bob;
+      // The waterline sits under the hull; reflection rows hang below it
+      const hull = art.findIndex((line) => line.includes("H"));
+      const y = Math.round(hz + boat.depth * depth) - hull - 1 + bob;
       this.sprite(art, x, y, colours);
     });
   }
@@ -452,17 +466,17 @@ export class Scene {
   }
 
   private drawBirds(t: number, hz: number) {
-    const { cols: W, rows: H, pal } = this;
-    const sky = Math.min(H, hz);
+    const { cols: W, mountain, pal } = this;
     BIRDS.forEach((bird, i) => {
       const span = W + 20;
       const x = Math.round((bird.x * W + bird.speed * t) % span) - 10;
-      const y = Math.round(bird.y * sky + Math.sin(t * 0.7 + i) * 2);
-      if (y >= sky - 4) return;
+      const y = Math.round(
+        hz - mountain * (0.25 + bird.y * 0.5) + Math.sin(t * 0.7 + i) * 2,
+      );
       // Birds keep out of the open sky around the words
-      if (this.gap(x + 3, y + 1, 0.7) < 6) return;
-      const frame = BIRD[Math.floor(t * 3 + i) % 2];
-      this.sprite(frame, x, y, { B: pal.bird });
+      if (this.gap(x + 4, y + 1, 0.7) < 6) return;
+      const frame = BIRD[Math.floor(t * 2.5 + i) % 2];
+      this.sprite(frame, x, y, { B: pal.bird, d: pal.trunk });
     });
   }
 }

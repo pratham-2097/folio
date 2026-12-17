@@ -20,7 +20,9 @@ export type Palette = {
   trunk: number;
   water: [number, number, number, number];
   streak: number;
-  glint: number;
+  dash: number;
+  shore: number;
+  glint: [number, number];
   sail: [number, number];
   hull: number;
   bird: number;
@@ -28,7 +30,7 @@ export type Palette = {
 
 export const day: Palette = {
   night: false,
-  sky: [c("#ffffff"), c("#a6cdf7"), c("#6b9fe6")],
+  sky: [c("#fcf9f4"), c("#9ec7f3"), c("#5592e2")],
   star: c("#ffffff"),
   moon: c("#ffffff"),
   haze: [c("#b4c8e2"), c("#93abcf"), c("#7891bb")],
@@ -40,12 +42,14 @@ export const day: Palette = {
   grass: [c("#7dab62"), c("#5f8c4b"), c("#4b7540")],
   pine: [c("#23412c"), c("#3f6c46")],
   trunk: c("#4b3327"),
-  water: [c("#6d92c0"), c("#5780b1"), c("#436b9f"), c("#345a8c")],
-  streak: c("#8aabd3"),
-  glint: c("#ebdfae"),
+  water: [c("#5f87a9"), c("#4d779b"), c("#3f688d"), c("#325b80")],
+  streak: c("#7397b6"),
+  dash: c("#2c5173"),
+  shore: c("#22384b"),
+  glint: [c("#cbbd8f"), c("#ddd2ab")],
   sail: [c("#f6f3eb"), c("#d9d3c5")],
   hull: c("#1d2331"),
-  bird: c("#283141"),
+  bird: c("#6b4a33"),
 };
 
 export const night: Palette = {
@@ -62,9 +66,11 @@ export const night: Palette = {
   grass: [c("#1f3c2d"), c("#173024"), c("#11261c")],
   pine: [c("#0b1a15"), c("#183126")],
   trunk: c("#15100f"),
-  water: [c("#1b3667"), c("#152d59"), c("#10244a"), c("#0b1b3c")],
-  streak: c("#294b83"),
-  glint: c("#a9b8db"),
+  water: [c("#1d3560"), c("#182e55"), c("#13274a"), c("#0e1f3d")],
+  streak: c("#2a4775"),
+  dash: c("#0b1a33"),
+  shore: c("#0a1424"),
+  glint: [c("#56688f"), c("#7d8db3")],
   sail: [c("#c9cfdd"), c("#9aa3b8")],
   hull: c("#070a12"),
   bird: c("#c9cfdd"),

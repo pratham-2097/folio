@@ -108,6 +108,10 @@ export function SkyBackdrop() {
       if (!image) return;
       measure(left);
       const { progress, horizon } = lake();
+      // Never let the sky show past the bottom of the contact section
+      const end = document.getElementById("contact")?.getBoundingClientRect();
+      const below = end ? Math.max(0, innerHeight - end.bottom) : 0;
+      box!.style.clipPath = below ? `inset(0 0 ${below}px 0)` : "";
       scene.render(
         still ? 0 : Math.max(0, now - start) / 1000,
         horizon,
@@ -147,7 +151,7 @@ export function SkyBackdrop() {
     <div
       ref={boxRef}
       aria-hidden
-      className="pointer-events-none fixed inset-y-0 z-0 overflow-hidden bg-white dark:bg-[#0f2462]"
+      className="pointer-events-none fixed inset-y-0 z-0 overflow-hidden bg-[#fcf9f4] dark:bg-[#0f2462]"
     >
       <canvas ref={canvasRef} className="block [image-rendering:pixelated]" />
     </div>

@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/header/site-header";
 import { Frame } from "@/components/layout/frame";
 import { Container, Section } from "@/components/layout/section";
+import { Hero } from "@/components/sections/hero";
 
 const sections = [
   { id: "projects", title: "Recent projects" },
@@ -15,16 +16,7 @@ export default function Home() {
       <SiteHeader />
       <Frame>
         <main className="pt-[72px]">
-          <Section id="about" className="py-28 sm:py-36">
-            <Container className="text-center">
-              <h1 className="font-display text-display font-medium">
-                Hi, I&apos;m Pratham.
-              </h1>
-              <p className="mx-auto mt-6 max-w-xl text-lead text-muted">
-                I build AI agents, security tooling and full-stack products.
-              </p>
-            </Container>
-          </Section>
+          <Hero />
 
           {sections.map((s) => (
             <Section key={s.id} id={s.id} className="py-20">

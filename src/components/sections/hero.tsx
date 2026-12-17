@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { Container, Section } from "@/components/layout/section";
+import { PixelScene } from "@/components/scene/pixel-scene";
 import { RotatingText } from "@/components/ui/rotating-text";
 
 const focus = [
@@ -27,12 +28,16 @@ function B({ children }: { children: React.ReactNode }) {
 export function Hero() {
   return (
     <Section id="about" className="py-24 sm:py-32">
-      <Container className="text-center">
-        <h1 className="font-display text-display font-medium">
+      <PixelScene variant="sky" />
+      <Container className="relative z-10 text-center">
+        <h1 data-clear className="font-display text-display font-medium">
           Hi, I&apos;m Pratham.
         </h1>
 
-        <p className="mt-8 text-xl text-foreground/80 sm:text-[1.375rem]">
+        <p
+          data-clear
+          className="mt-8 text-xl text-foreground/80 sm:text-[1.375rem]"
+        >
           I build things with{" "}
           <RotatingText
             words={focus}
@@ -41,13 +46,13 @@ export function Hero() {
         </p>
 
         <div className="mx-auto mt-8 max-w-[36rem] space-y-5 text-[1.0625rem] leading-relaxed text-foreground/75">
-          <p>
+          <p data-clear>
             I study computer science at the <B>University of Cincinnati</B> and
             have done five co-ops across <B>machine learning</B>, <B>data</B>{" "}
             and <B>AI</B>. Most recently I owned a compliance platform used by
             five client companies.
           </p>
-          <p>
+          <p data-clear>
             These days I&apos;m building <B>AI agents</B> that triage production
             incidents and <B>security tools</B> that find APIs nobody
             documented, with a focus on making them reliable, not just
@@ -55,7 +60,10 @@ export function Hero() {
           </p>
         </div>
 
-        <div className="mt-11 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
+        <div
+          data-clear
+          className="mt-11 flex flex-wrap items-center justify-center gap-x-7 gap-y-4"
+        >
           <a
             href="#contact"
             className="group inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-[15px] font-medium text-background transition-opacity hover:opacity-90"

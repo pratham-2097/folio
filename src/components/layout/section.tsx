@@ -24,7 +24,10 @@ export function Section({
 /** Full-bleed horizontal hairline with intersection dots. Decorative only. */
 export function Rule() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0">
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 z-10"
+    >
       <div className="absolute top-0 left-1/2 h-px w-screen -translate-x-1/2 bg-line" />
       <span className="absolute -top-[3px] -left-[3.5px] size-[7px] rounded-full bg-dot" />
       <span className="absolute -top-[3px] -right-[3.5px] size-[7px] rounded-full bg-dot" />

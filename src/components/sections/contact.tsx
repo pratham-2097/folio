@@ -1,22 +1,33 @@
 import { ArrowUpRight } from "lucide-react";
 import { Container, Section } from "@/components/layout/section";
+import { PixelScene } from "@/components/scene/pixel-scene";
 import { CopyEmail } from "@/components/sections/copy-email";
 
 const EMAIL = "prabhupv@mail.uc.edu";
 
 export function Contact() {
   return (
-    <Section id="contact" className="py-24 sm:py-32">
-      <Container className="text-center">
-        <h2 className="font-display text-display font-medium">
+    <Section
+      id="contact"
+      className="min-h-[880px] pt-20 sm:min-h-[720px] sm:pt-28 lg:min-h-[780px]"
+    >
+      <PixelScene variant="lake" />
+      <Container className="relative z-10 text-center">
+        <h2 data-clear className="font-display text-display font-medium">
           Let&apos;s build something.
         </h2>
-        <p className="mx-auto mt-6 max-w-[32rem] text-[1.0625rem] leading-relaxed text-foreground/75">
+        <p
+          data-clear
+          className="mx-auto mt-6 max-w-[32rem] text-[1.0625rem] leading-relaxed text-foreground/75"
+        >
           I&apos;m open to full-time roles starting spring 2027. If you have a
           problem worth solving, send me a note.
         </p>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <div
+          data-clear
+          className="mt-10 flex flex-wrap items-center justify-center gap-4"
+        >
           <CopyEmail email={EMAIL} />
           <a
             href="https://www.linkedin.com/in/pratham-prabhu-a6062a257"

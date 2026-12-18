@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { clamp, smoothstep } from "./noise";
-import { day, night } from "./palette";
+import { clockHour, hourFromUrl, paletteAt } from "./daylight";
 import { CELL, Scene } from "./scene";
 
 // The art drifts slowly, so about 11 frames a second is plenty unless the page scrolls.
@@ -27,7 +27,11 @@ export function SkyBackdrop() {
 
     const root = document.documentElement;
     const isDark = () => root.classList.contains("dark");
-    const scene = new Scene(isDark() ? night : day);
+    // The pinned hour (?hour=) is read once; otherwise follow the visitor's clock
+    const pinned = hourFromUrl();
+    let hour = pinned ?? clockHour();
+    let tick = 0;
+    const scene = new Scene(paletteAt(hour, isDark()));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const phone = matchMedia("(max-width: 639px)");
     const range = document.createRange();
@@ -102,8 +106,19 @@ export function SkyBackdrop() {
       });
     }
 
+    function refreshLight(now: number) {
+      if (pinned !== null || now - tick < 30000) return;
+      tick = now;
+      const h = clockHour();
+      // Re-colour the scene only once the light has moved a little
+      if (Math.abs(h - hour) < 0.05) return;
+      hour = h;
+      scene.setPalette(paletteAt(hour, isDark()));
+    }
+
     function draw(now: number) {
       if (!showing()) return;
+      refreshLight(now);
       const left = place();
       if (!image) return;
       measure(left);
@@ -141,7 +156,7 @@ export function SkyBackdrop() {
     document.fonts?.ready.then(redraw);
 
     const theme = new MutationObserver(() => {
-      scene.setPalette(isDark() ? night : day);
+      scene.setPalette(paletteAt(hour, isDark()));
       dirty = true;
     });
     theme.observe(root, { attributes: true, attributeFilter: ["class"] });

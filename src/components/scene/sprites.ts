@@ -1,51 +1,100 @@
-// Tiny hand-drawn sprites. Each letter is one 4px art cell; "." is empty.
+// Hand-drawn sprites. Each character is one 4px art cell; "." is empty.
 
-// Sailboats. L sunlit sail tip, S sail, s sail in shadow, H hull, r reflection.
+/** Mirrors a sprite left to right. */
+export function flip(art: string[]): string[] {
+  return art.map((line) => [...line].reverse().join(""));
+}
+
+// Sailboats. M mast, L sunlit sail edge, S sail, s sail in shadow,
+// H hull, W hull stripe. Reflections are made from the picture itself.
 export const BOAT = [
-  "...L.....",
-  "...S...L.",
-  "..SS...S.",
-  "..SS..SS.",
-  ".SSS..SS.",
-  ".sss..ss.",
-  "HHHHHHHHH",
-  ".HHHHHHH.",
-  "..rrrrr..",
-  "...rrr...",
+  "....M...M...",
+  "....ML..ML..",
+  "...MLL..MLL.",
+  "...MLSS.MLSS",
+  "...MLSSsMLSs",
+  "..MLSSSsMLSs",
+  "..MLSSSs.Lss",
+  "HHHHHHHHHHHH",
+  ".HWWWWWWWWH.",
+  "..HHHHHHHH..",
 ];
 
 export const BOAT_SMALL = [
-  "....L..",
-  ".L..S..",
-  ".S..SS.",
-  ".s..ss.",
+  "..M.M..",
+  ".ML.ML.",
+  ".MLSMLS",
+  ".MLSMLs",
   "HHHHHHH",
-  ".rrrrr.",
+  ".HWWWH.",
 ];
 
-// A leap in three poses. D body, h back, w belly, o fin and tail, e eye.
-export const DOLPHIN = [
+export const BOAT_TINY = ["..M..", "..ML.", ".MLS.", "HHHHH"];
+
+// A leaping fish: rising, over the top, and coming down.
+// D body, h back, w belly, o fin and tail, e eye.
+export const FISH = [
   [
-    ".......hh.",
-    "......hDDe",
-    "....hDDDw.",
-    "..oDDDww..",
-    ".oDDw.....",
-    "oo........",
+    ".........hh.",
+    "........hDDe",
+    ".......hDDDw",
+    "......hDDDw.",
+    ".....ohDDw..",
+    "..oohDDw....",
+    ".ooowww.....",
+    "oo.o........",
   ],
-  ["...hhh.....", "..hDDDDhh..", ".oDDDDDDDe.", "oDwwwwwDDDD", "o.......ww."],
   [
-    "oo........",
-    ".oDDh.....",
-    "..DDDDh...",
-    "...wDDDDh.",
-    "....wwDDe.",
-    "......wDD.",
+    "....hhhhh....",
+    "..hhDDDDDDh..",
+    ".oohDDDDDDDDe",
+    "oo.wwwwwDDDw.",
+    ".o....ww.ww..",
+  ],
+  [
+    "oo..........",
+    ".oohh.......",
+    "..hDDDh.....",
+    "...wDDDDh...",
+    "....wwDDDh..",
+    "......wDDDe.",
+    ".......wwDDD",
   ],
 ];
 
-// Flying right, wings up then down. b body, t wing, k tail, g head, y beak.
+// A bird in flight, seen from the side with its head to the right, in four
+// wing positions. b body, t wing, k wingtip and tail, g head, y beak.
 export const BIRD = [
-  ["..tt.....", "...ttt...", "kbbbtbgg.", "..bbbbggy"],
-  [".........", "kbbbbbgg.", "..tttbggy", "...tt...."],
+  [
+    "k.........k",
+    "tt.......tt",
+    ".ttt...ttt.",
+    "..ttbbbtt..",
+    "...kbbbgy..",
+    "...........",
+  ],
+  [
+    "...........",
+    "ktt.....ttk",
+    ".tttbbbttt.",
+    "...kbbbgy..",
+    "...........",
+    "...........",
+  ],
+  [
+    "...........",
+    "...........",
+    "kttttbbtttk",
+    "...kbbbgy..",
+    "...........",
+    "...........",
+  ],
+  [
+    "...........",
+    "...........",
+    "...kbbbgy..",
+    ".ttttbbttt.",
+    "tt.......tt",
+    "k.........k",
+  ],
 ];

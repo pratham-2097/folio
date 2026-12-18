@@ -107,3 +107,132 @@ body {
 @utility frame-pad {
   padding-inline: var(--frame-pad);
 }
+
+/*
+ * Fixed sky layers (the lake scene, its boats and birds) sit exactly inside the
+ * frame rails: same gutter as .frame-col, plus the 1px hairline on each side.
+ */
+.page-frame {
+  left: calc(var(--frame-gutter) + 1px);
+  right: calc(var(--frame-gutter) + 1px);
+  left: calc(round(down, var(--frame-gutter), 1px) + 1px);
+  right: calc(round(down, var(--frame-gutter), 1px) + 1px);
+}
+
+/* Boats, dolphins and birds wait for the lake shader */
+.sky-surface:not([data-lake-ready]) .needs-lake {
+  visibility: hidden;
+}
+
+/* Crisp stepped 4-frame wingbeat animation for PixelBird (up -> mid -> down -> mid) */
+@keyframes bird-flap-up {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes bird-flap-mid {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes bird-flap-down {
+  0%,
+  75%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.bird-wing-up {
+  animation-name: bird-flap-up;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+.bird-wing-mid {
+  animation-name: bird-flap-mid;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+.bird-wing-down {
+  animation-name: bird-flap-down;
+  animation-timing-function: steps(1, end);
+  animation-iteration-count: infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird-wing-up,
+  .bird-wing-down {
+    animation: none;
+    opacity: 0;
+  }
+  .bird-wing-mid {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* The hero text rises into place, one block after another (delays are set inline) */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.hero-rise {
+  animation: hero-rise 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise {
+    animation: none;
+  }
+}
+
+/* Night colours for the sky text until the sky knows the local time (set in layout.tsx) */
+html[data-sky-start="night"] [data-sky-text] {
+  --foreground: #f8fafc !important;
+  --background: #0d1526 !important;
+}
+
+/* Header links: an underline draws in from the left on hover */
+.link-underline {
+  position: relative;
+  display: inline-block;
+}
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.link-underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -13,6 +13,7 @@ export function Frame({
 }) {
   return (
     <div
+      data-frame
       className={cn(
         "frame-col relative min-h-screen border-x border-line",
         className,

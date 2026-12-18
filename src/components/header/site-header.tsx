@@ -1,8 +1,8 @@
 import { Rule } from "@/components/layout/section";
-import { LiveClock } from "./live-clock";
 import { Logo } from "./logo";
 import { SoundToggle } from "./sound-toggle";
 import { ThemeToggle } from "./theme-toggle";
+import { TimeControl } from "./time-control";
 
 const links = [
   { href: "#about", label: "About" },
@@ -28,7 +28,7 @@ export function SiteHeader() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="text-foreground/75 transition-colors hover:text-foreground"
+                    className="link-underline text-foreground/75 transition-colors hover:text-foreground"
                   >
                     {link.label}
                   </a>
@@ -41,7 +41,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <SoundToggle />
           <ThemeToggle />
-          <LiveClock />
+          <TimeControl />
         </div>
         {/* Bottom rule: section dots slide up into these as the page scrolls */}
         <div className="absolute inset-x-0 top-full">

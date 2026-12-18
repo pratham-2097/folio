@@ -1,7 +1,9 @@
 import { SiteHeader } from "@/components/header/site-header";
 import { Frame } from "@/components/layout/frame";
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { SkyBackdrop } from "@/components/scene/sky-backdrop";
+import { SkyScene } from "@/components/nature/sky-scene";
+import { NatureThemeProvider } from "@/components/nature/NatureThemeContext";
 import { Achievements } from "@/components/sections/achievements";
 import { Contact } from "@/components/sections/contact";
 import { Hero } from "@/components/sections/hero";
@@ -10,13 +12,14 @@ import { Skills } from "@/components/sections/skills";
 
 export default function Home() {
   return (
-    <>
+    <NatureThemeProvider>
       <SiteHeader />
+      <MobileNav />
       <Frame>
-        <SkyBackdrop />
+        <SkyScene />
         <main className="relative z-10 pt-[72px]">
           <Hero />
-          {/* Solid sections cover the sky; the hero and contact are windows onto it */}
+          {/* Solid sections cover the sky; the hero (cloud sky) and contact (lake) are windows onto it */}
           <div className="bg-background">
             <Projects />
             <Skills />
@@ -26,6 +29,6 @@ export default function Home() {
         </main>
         <SiteFooter />
       </Frame>
-    </>
+    </NatureThemeProvider>
   );
 }

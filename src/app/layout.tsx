@@ -32,8 +32,11 @@ export const metadata: Metadata = {
     "Pratham Prabhu builds AI agents, security tooling and full-stack products.",
 };
 
-// Runs before first paint: apply the saved theme, or the system setting if none.
-const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
+// Runs before first paint. The page follows the sky: dark after dark (hours match
+// isDayTextDark in the nature theme), unless the visitor chose dark or light with the
+// theme button. It also marks the page, so the sky text is in its night colours until
+// the real sky is in place (see globals.css). ?hour= pins the time, like the sky does.
+const themeScript = `(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60,m,p;try{p=new URLSearchParams(location.search).get("hour");if(p&&isFinite(+p))h=((+p%24)+24)%24}catch(e){}try{m=localStorage.getItem("theme")}catch(e){}if(m==="dark"||(m!=="light"&&(h<5.64||h>=18.75))){document.documentElement.classList.add("dark");document.documentElement.dataset.skyStart="night"}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

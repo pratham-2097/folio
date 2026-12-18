@@ -1,41 +1,24 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useNatureTheme } from "@/components/nature/NatureThemeContext";
 import { cn } from "@/lib/utils";
 import { chip } from "./chip";
+import { useDark } from "./use-dark";
 
-// The source of truth is the "dark" class on <html>. A small inline script in
-// the layout sets it before first paint, so there is no flash of the wrong theme.
-function subscribe(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
-  return () => observer.disconnect();
-}
-
-const isDark = () => document.documentElement.classList.contains("dark");
-
+// The page follows the sky, so this moves the whole page (and the sky) to night or back to
+// day. The choice is saved; the sky goes back to following the clock when you sync it in
+// the time dial.
 export function ThemeToggle() {
-  const dark = useSyncExternalStore(subscribe, isDark, () => false);
-
-  function toggle() {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light");
-    } catch {
-      // Storage can be blocked (private mode). The toggle still works for this visit.
-    }
-  }
+  const dark = useDark();
+  const { toggleDark } = useNatureTheme();
 
   return (
     <button
       type="button"
-      onClick={toggle}
+      onClick={toggleDark}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      title={dark ? "Light mode" : "Dark mode"}
       className={cn(chip, "w-8")}
     >
       {dark ? <Sun size={15} /> : <Moon size={15} />}

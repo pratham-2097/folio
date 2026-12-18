@@ -8,13 +8,18 @@ export function Section({
   id,
   children,
   className,
+  ...rest
 }: {
   id?: string;
   children: React.ReactNode;
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("relative scroll-mt-20", className)}>
+    <section
+      id={id}
+      className={cn("relative scroll-mt-20", className)}
+      {...rest}
+    >
       <Rule />
       {children}
     </section>

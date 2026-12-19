@@ -1,5 +1,4 @@
 import { Rule } from "@/components/layout/section";
-import { Logo } from "./logo";
 import { SoundToggle } from "./sound-toggle";
 import { ThemeToggle } from "./theme-toggle";
 import { TimeControl } from "./time-control";
@@ -18,10 +17,7 @@ export function SiteHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-background">
       <div className="frame-col frame-pad relative flex h-[72px] items-center justify-between border-x border-line">
-        <div className="flex items-center gap-10">
-          <a href="#about" className="rounded-sm">
-            <Logo />
-          </a>
+        <div className="flex items-center">
           <nav aria-label="Main" className="hidden sm:block">
             <ul className="flex items-center gap-8 text-[15px]">
               {links.map((link) => (
